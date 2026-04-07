@@ -1,0 +1,35 @@
+name: Build & Deploy
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install + build
+        run: |
+          npm ci
+          npm run build
+
+      - name: Deploy to pdrei via SSH
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.PDREI_DEPLOY_HOST }}
+          username: ${{ secrets.PDREI_DEPLOY_USER }}
+          key: ${{ secrets.PDREI_DEPLOY_SSH_KEY }}
+          port: ${{ secrets.PDREI_DEPLOY_PORT }}
+          source: 'dist/*'
+          target: '/var/www/demo.pdrei.arkturian.com/'
+          strip_components: 1
+          rm: true
